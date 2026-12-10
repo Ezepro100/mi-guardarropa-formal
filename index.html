@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Atelier Formal — Mi Guardarropa</title>
+
+  <meta name="theme-color" content="#0B132B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Atelier Formal">
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Tipografías: Playfair Display (Editorial) + Inter (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ENCABEZADO EDITORIAL -->
+  <header class="app-header">
+    <div class="header-content">
+      <div class="brand-block">
+        <span class="brand-kicker">SASTRERÍA PERSONAL</span>
+        <h1>Atelier Formal</h1>
+      </div>
+      <div class="backup-actions">
+        <button type="button" id="btn-export" class="btn-glass" title="Exportar respaldo JSON">
+          <span>⬇</span> Exportar
+        </button>
+        <label for="input-import" class="btn-glass" title="Importar respaldo JSON">
+          <span>⬆</span> Importar
+          <input type="file" id="input-import" accept=".json" hidden>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- TARJETA DESTACADA: LOOK LISTO PARA LA PRÓXIMA REUNIÓN -->
+    <section id="tomorrow-look-section" class="tomorrow-card hidden" aria-live="polite">
+      <div class="tomorrow-header">
+        <div class="tomorrow-title-group">
+          <span class="badge-champagne">✦ PRÓXIMA REUNIÓN</span>
+          <h3>Conjunto Seleccionado</h3>
+        </div>
+        <button type="button" id="btn-clear-tomorrow" class="btn-text-danger">Quitar</button>
+      </div>
+      
+      <div id="tomorrow-outfit-preview" class="tomorrow-grid"></div>
+
+      <div class="tomorrow-footer">
+        <div class="date-selector-group">
+          <label for="meeting-date">Fecha de uso</label>
+          <input type="date" id="meeting-date">
+        </div>
+        <button type="button" id="btn-mark-used" class="btn-primary-mint">
+          ✔ Confirmar "Ya usado hoy"
+        </button>
+      </div>
+    </section>
+
+    <!-- BARRA DE NAVEGACIÓN ESTILO PÍLDORA -->
+    <nav class="main-tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-target="view-builder" role="tab">
+        👔 Armar Outfit
+      </button>
+      <button type="button" class="tab-btn" data-target="view-closet" role="tab">
+        🧥 Mi Clóset <span class="tab-pill-count" id="closet-count">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-target="view-history" role="tab">
+        📅 Historial
+      </button>
+    </nav>
+
+    <!-- =========================================================
+         VISTA 1: ARMADOR INTERACTIVO + LOOKBOOK EN VIVO
+         ========================================================= -->
+    <section id="view-builder" class="tab-view active">
+      <div class="section-header">
+        <div>
+          <h2 class="editorial-title">Componer Conjunto</h2>
+          <p class="section-subtitle">Selecciona tus prendas o genera una propuesta inteligente</p>
+        </div>
+        <div class="header-tools">
+          <button type="button" id="btn-suggest-outfit" class="btn-accent-sky" title="Combinar prendas sin repetición reciente">
+            🎲 Sugerir Look
+          </button>
+          <button type="button" id="btn-reset-builder" class="btn-secondary-sm">Limpiar</button>
+        </div>
+      </div>
+
+      <!-- Alertas Inteligentes Anti-Repetición -->
+      <div id="anti-repeat-alerts" class="alerts-container"></div>
+
+      <div class="builder-workspace">
+        <!-- Columna Izquierda: Selectores por Prenda -->
+        <form id="outfit-builder-form" class="builder-grid">
+          <div class="selector-card">
+            <label for="select-saco">🧥 Saco / Blazer</label>
+            <select id="select-saco" data-category="saco">
+              <option value="">-- Sin saco / Ninguno --</option>
+            </select>
+            <div class="mini-preview" id="preview-saco"></div>
+          </div>
+
+          <div class="selector-card">
+            <label for="select-camisa">👔 Camisa</label>
+            <select id="select-camisa" data-category="camisa">
+              <option value="">-- Seleccionar camisa --</option>
+            </select>
+            <div class="mini-preview" id="preview-camisa"></div>
+          </div>
+
+          <div class="selector-card">
+            <label for="select-pantalon">👖 Pantalón</label>
+            <select id="select-pantalon" data-category="pantalon">
+              <option value="">-- Seleccionar pantalón --</option>
+            </select>
+            <div class="mini-preview" id="preview-pantalon"></div>
+          </div>
+
+          <div class="selector-card">
+            <label for="select-corbata">🎗️ Corbata <span class="opt-tag">Opcional</span></label>
+            <select id="select-corbata" data-category="corbata">
+              <option value="">-- Sin corbata --</option>
+            </select>
+            <div class="mini-preview" id="preview-corbata"></div>
+          </div>
+
+          <div class="selector-card">
+            <label for="select-panuelo">🧣 Pañuelo de bolsillo <span class="opt-tag">Opcional</span></label>
+            <select id="select-panuelo" data-category="panuelo">
+              <option value="">-- Sin pañuelo de bolsillo --</option>
+            </select>
+            <div class="mini-preview" id="preview-panuelo"></div>
+          </div>
+
+          <div class="selector-card">
+            <label for="select-zapatos">👞 Zapatos</label>
+            <select id="select-zapatos" data-category="zapatos">
+              <option value="">-- Seleccionar zapatos --</option>
+            </select>
+            <div class="mini-preview" id="preview-zapatos"></div>
+          </div>
+        </form>
+
+        <!-- Columna Derecha: Tablero Visual Lookbook en Vivo -->
+        <aside class="lookbook-panel">
+          <div class="lookbook-header">
+            <span class="lookbook-badge">VISTA PREVIA DEL CONJUNTO</span>
+            <span id="lookbook-count" class="lookbook-counter">0/6 piezas</span>
+          </div>
+          <div id="live-lookbook-board" class="lookbook-board">
+            <!-- Renderizado dinámico de muestras y paleta -->
+          </div>
+          <button type="button" id="btn-save-tomorrow" class="btn-primary-navy">
+            🌙 Fijar como Look para Mañana
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VISTA 2: MI CLÓSET (INVENTARIO INTERACTIVO)
+         ========================================================= -->
+    <section id="view-closet" class="tab-view">
+      <div class="section-header">
+        <div>
+          <h2 class="editorial-title">Mi Clóset</h2>
+          <p class="section-subtitle">Gestiona tus prendas, tonos y frecuencia de uso</p>
+        </div>
+        <button type="button" id="btn-toggle-form" class="btn-primary-sky">
+          + Agregar Prenda
+        </button>
+      </div>
+
+      <!-- Formulario Elegante de Alta / Edición -->
+      <form id="garment-form" class="card-form hidden">
+        <div class="card-form-header">
+          <h3 id="form-title">Nueva Prenda</h3>
+          <button type="button" id="btn-close-form-x" class="btn-close-x" aria-label="Cerrar">✕</button>
+        </div>
+        <input type="hidden" id="garment-id">
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="garment-name">Nombre o descripción *</label>
+            <input type="text" id="garment-name" placeholder="Ej. Camisa celeste Oxford" required>
+          </div>
+
+          <div class="form-group">
+            <label for="garment-category">Categoría *</label>
+            <select id="garment-category" required>
+              <option value="saco">Saco</option>
+              <option value="camisa">Camisa</option>
+              <option value="pantalon">Pantalón</option>
+              <option value="corbata">Corbata</option>
+              <option value="panuelo">Pañuelo de bolsillo</option>
+              <option value="zapatos">Zapatos</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="garment-color">Tono principal *</label>
+            <div class="color-picker-wrapper">
+              <input type="color" id="garment-color" value="#0F172A">
+              <span id="color-hex-label">#0F172A</span>
+            </div>
+            <!-- Swatches rápidos de sastrería -->
+            <div class="quick-swatches" id="quick-swatches">
+              <button type="button" class="swatch-btn" data-color="#0F172A" style="background:#0F172A;" title="Azul Marino"></button>
+              <button type="button" class="swatch-btn" data-color="#7DD3FC" style="background:#7DD3FC;" title="Azul Cielo"></button>
+              <button type="button" class="swatch-btn" data-color="#FFFFFF" style="background:#FFFFFF;" title="Blanco"></button>
+              <button type="button" class="swatch-btn" data-color="#475569" style="background:#475569;" title="Gris Marengo"></button>
+              <button type="button" class="swatch-btn" data-color="#111827" style="background:#111827;" title="Negro"></button>
+              <button type="button" class="swatch-btn" data-color="#7F1D1D" style="background:#7F1D1D;" title="Bordó"></button>
+              <button type="button" class="swatch-btn" data-color="#78350F" style="background:#78350F;" title="Marrón Suela"></button>
+              <button type="button" class="swatch-btn" data-color="#D6D3D1" style="background:#D6D3D1;" title="Beige / Arena"></button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="garment-photo">Fotografía (Opcional)</label>
+            <input type="file" id="garment-photo" accept="image/*">
+            <small class="help-text">Compresión automática inteligente para máxima fluidez.</small>
+          </div>
+        </div>
+
+        <div id="photo-preview-container" class="photo-preview-box hidden">
+          <img id="photo-preview-img" src="" alt="Vista previa">
+          <button type="button" id="btn-remove-photo" class="btn-text-danger">Quitar foto</button>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="btn-cancel-garment" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary-navy">Guardar en el Clóset</button>
+        </div>
+      </form>
+
+      <!-- Barra de Búsqueda + Filtros -->
+      <div class="closet-toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="search" id="closet-search" placeholder="Buscar prenda por nombre...">
+        </div>
+
+        <div class="category-filters" role="group" aria-label="Filtrar por categoría">
+          <button type="button" class="filter-chip active" data-filter="todas">Todas</button>
+          <button type="button" class="filter-chip" data-filter="saco">Sacos</button>
+          <button type="button" class="filter-chip" data-filter="camisa">Camisas</button>
+          <button type="button" class="filter-chip" data-filter="pantalon">Pantalones</button>
+          <button type="button" class="filter-chip" data-filter="corbata">Corbatas</button>
+          <button type="button" class="filter-chip" data-filter="panuelo">Pañuelos</button>
+          <button type="button" class="filter-chip" data-filter="zapatos">Zapatos</button>
+        </div>
+      </div>
+
+      <div id="closet-grid" class="closet-grid"></div>
+    </section>
+
+    <!-- =========================================================
+         VISTA 3: HISTORIAL Y BITÁCORA DE REUNIONES
+         ========================================================= -->
+    <section id="view-history" class="tab-view">
+      <div class="section-header">
+        <div>
+          <h2 class="editorial-title">Bitácora de Reuniones</h2>
+          <p class="section-subtitle">Registro cronológico de combinaciones utilizadas</p>
+        </div>
+        <span class="history-stats" id="history-stats">0 reuniones</span>
+      </div>
+
+      <div id="history-list" class="history-list"></div>
+    </section>
+
+  </main>
+
+  <!-- CONTENEDOR DE NOTIFICACIONES FLOTANTES (TOASTS) -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
