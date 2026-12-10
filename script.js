@@ -895,3 +895,11 @@ function initApp() {
 }
 
 document.addEventListener('DOMContentLoaded', initApp);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('./sw.js')
+      .catch((error) => console.error('Error al registrar Service Worker:', error));
+  });
+}
