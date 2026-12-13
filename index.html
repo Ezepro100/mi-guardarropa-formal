@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Atelier Formal — Mi Guardarropa</title>
 
+  <meta name="description" content="Atelier Formal: gestor personal de guardarropa formal por ocasión, combinación de outfits e historial sin repeticiones.">
+  <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#0B132B">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -41,16 +43,16 @@
 
   <main class="container">
 
-    <!-- TARJETA DESTACADA: LOOK LISTO PARA LA PRÓXIMA REUNIÓN -->
+    <!-- TARJETA DESTACADA: LOOK LISTO PARA LA PRÓXIMA OCASIÓN -->
     <section id="tomorrow-look-section" class="tomorrow-card hidden" aria-live="polite">
       <div class="tomorrow-header">
         <div class="tomorrow-title-group">
-          <span class="badge-champagne">✦ PRÓXIMA REUNIÓN</span>
+          <span class="badge-champagne" id="tomorrow-occasion-badge">✦ PRÓXIMA OCASIÓN</span>
           <h3>Conjunto Seleccionado</h3>
         </div>
         <button type="button" id="btn-clear-tomorrow" class="btn-text-danger">Quitar</button>
       </div>
-      
+
       <div id="tomorrow-outfit-preview" class="tomorrow-grid"></div>
 
       <div class="tomorrow-footer">
@@ -78,19 +80,30 @@
     </nav>
 
     <!-- =========================================================
-         VISTA 1: ARMADOR INTERACTIVO + LOOKBOOK EN VIVO
+         VISTA 1: ARMADOR INTERACTIVO POR OCASIÓN + LOOKBOOK EN VIVO
          ========================================================= -->
     <section id="view-builder" class="tab-view active">
       <div class="section-header">
         <div>
           <h2 class="editorial-title">Componer Conjunto</h2>
-          <p class="section-subtitle">Selecciona tus prendas o genera una propuesta inteligente</p>
+          <p class="section-subtitle">Elige la ocasión para filtrar prendas apropiadas y armar tu look</p>
         </div>
         <div class="header-tools">
-          <button type="button" id="btn-suggest-outfit" class="btn-accent-sky" title="Combinar prendas sin repetición reciente">
+          <button type="button" id="btn-suggest-outfit" class="btn-accent-sky" title="Combinar prendas apropiadas sin repetición reciente">
             🎲 Sugerir Look
           </button>
           <button type="button" id="btn-reset-builder" class="btn-secondary-sm">Limpiar</button>
+        </div>
+      </div>
+
+      <!-- SELECTOR DE OCASIÓN EN EL ARMADOR -->
+      <div class="occasion-bar" id="builder-occasion-bar" role="group" aria-label="Seleccionar ocasión del outfit">
+        <span class="occasion-bar-label">Ocasión:</span>
+        <div class="occasion-chips">
+          <button type="button" class="occasion-chip active" data-occasion="todas">✨ Todas</button>
+          <button type="button" class="occasion-chip" data-occasion="reuniones">🤝 Reuniones</button>
+          <button type="button" class="occasion-chip" data-occasion="campo">🌾 Servicio del campo</button>
+          <button type="button" class="occasion-chip" data-occasion="vestir">👔 De vestir</button>
         </div>
       </div>
 
@@ -152,12 +165,10 @@
         <!-- Columna Derecha: Tablero Visual Lookbook en Vivo -->
         <aside class="lookbook-panel">
           <div class="lookbook-header">
-            <span class="lookbook-badge">VISTA PREVIA DEL CONJUNTO</span>
+            <span class="lookbook-badge" id="lookbook-occasion-title">VISTA PREVIA · TODAS</span>
             <span id="lookbook-count" class="lookbook-counter">0/6 piezas</span>
           </div>
-          <div id="live-lookbook-board" class="lookbook-board">
-            <!-- Renderizado dinámico de muestras y paleta -->
-          </div>
+          <div id="live-lookbook-board" class="lookbook-board"></div>
           <button type="button" id="btn-save-tomorrow" class="btn-primary-navy">
             🌙 Fijar como Look para Mañana
           </button>
@@ -166,13 +177,13 @@
     </section>
 
     <!-- =========================================================
-         VISTA 2: MI CLÓSET (INVENTARIO INTERACTIVO)
+         VISTA 2: MI CLÓSET (INVENTARIO INTERACTIVO POR OCASIÓN)
          ========================================================= -->
     <section id="view-closet" class="tab-view">
       <div class="section-header">
         <div>
           <h2 class="editorial-title">Mi Clóset</h2>
-          <p class="section-subtitle">Gestiona tus prendas, tonos y frecuencia de uso</p>
+          <p class="section-subtitle">Asigna a cada prenda en qué ocasión la usas</p>
         </div>
         <button type="button" id="btn-toggle-form" class="btn-primary-sky">
           + Agregar Prenda
@@ -205,13 +216,31 @@
             </select>
           </div>
 
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label>¿Para qué ocasión(es) es apropiada esta prenda? *</label>
+            <div class="occasion-checkbox-group">
+              <label class="occasion-check-pill">
+                <input type="checkbox" name="garment-occasion" value="reuniones" checked>
+                <span>🤝 Reuniones</span>
+              </label>
+              <label class="occasion-check-pill">
+                <input type="checkbox" name="garment-occasion" value="campo" checked>
+                <span>🌾 Servicio del campo</span>
+              </label>
+              <label class="occasion-check-pill">
+                <input type="checkbox" name="garment-occasion" value="vestir" checked>
+                <span>👔 De vestir</span>
+              </label>
+            </div>
+            <small class="help-text">Puedes marcar una, dos o las tres ocasiones.</small>
+          </div>
+
           <div class="form-group">
             <label for="garment-color">Tono principal *</label>
             <div class="color-picker-wrapper">
               <input type="color" id="garment-color" value="#0F172A">
               <span id="color-hex-label">#0F172A</span>
             </div>
-            <!-- Swatches rápidos de sastrería -->
             <div class="quick-swatches" id="quick-swatches">
               <button type="button" class="swatch-btn" data-color="#0F172A" style="background:#0F172A;" title="Azul Marino"></button>
               <button type="button" class="swatch-btn" data-color="#7DD3FC" style="background:#7DD3FC;" title="Azul Cielo"></button>
@@ -242,15 +271,22 @@
         </div>
       </form>
 
-      <!-- Barra de Búsqueda + Filtros -->
+      <!-- Barra de Búsqueda + Filtro por Ocasión + Filtro por Categoría -->
       <div class="closet-toolbar">
         <div class="search-box">
           <span class="search-icon">🔍</span>
           <input type="search" id="closet-search" placeholder="Buscar prenda por nombre...">
         </div>
 
-        <div class="category-filters" role="group" aria-label="Filtrar por categoría">
-          <button type="button" class="filter-chip active" data-filter="todas">Todas</button>
+        <div class="category-filters" id="closet-occasion-filters" role="group" aria-label="Filtrar por ocasión">
+          <button type="button" class="occasion-chip active" data-closet-occasion="todas">✨ Todas las ocasiones</button>
+          <button type="button" class="occasion-chip" data-closet-occasion="reuniones">🤝 Reuniones</button>
+          <button type="button" class="occasion-chip" data-closet-occasion="campo">🌾 Servicio del campo</button>
+          <button type="button" class="occasion-chip" data-closet-occasion="vestir">👔 De vestir</button>
+        </div>
+
+        <div class="category-filters" id="closet-category-filters" role="group" aria-label="Filtrar por categoría">
+          <button type="button" class="filter-chip active" data-filter="todas">Todas las prendas</button>
           <button type="button" class="filter-chip" data-filter="saco">Sacos</button>
           <button type="button" class="filter-chip" data-filter="camisa">Camisas</button>
           <button type="button" class="filter-chip" data-filter="pantalon">Pantalones</button>
@@ -264,15 +300,15 @@
     </section>
 
     <!-- =========================================================
-         VISTA 3: HISTORIAL Y BITÁCORA DE REUNIONES
+         VISTA 3: HISTORIAL Y BITÁCORA DE OCASIONES
          ========================================================= -->
     <section id="view-history" class="tab-view">
       <div class="section-header">
         <div>
-          <h2 class="editorial-title">Bitácora de Reuniones</h2>
-          <p class="section-subtitle">Registro cronológico de combinaciones utilizadas</p>
+          <h2 class="editorial-title">Bitácora de Uso</h2>
+          <p class="section-subtitle">Registro cronológico de combinaciones y ocasiones</p>
         </div>
-        <span class="history-stats" id="history-stats">0 reuniones</span>
+        <span class="history-stats" id="history-stats">0 registros</span>
       </div>
 
       <div id="history-list" class="history-list"></div>

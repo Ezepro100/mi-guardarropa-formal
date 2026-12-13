@@ -18,10 +18,21 @@ const CATEGORY_META = {
   zapatos: { label: 'Zapatos', icon: '👞' }
 };
 
+const ALL_OCCASIONS = ['reuniones', 'campo', 'vestir'];
+
+const OCCASION_META = {
+  todas: { label: 'Todas las ocasiones', icon: '✨' },
+  reuniones: { label: 'Reuniones', icon: '🤝' },
+  campo: { label: 'Servicio del campo', icon: '🌾' },
+  vestir: { label: 'De vestir', icon: '👔' }
+};
+
 let state = {
   garments: [],
   history: [],
   tomorrowLook: null,
+  builderOccasion: 'todas',
+  closetOccasion: 'todas',
   activeFilter: 'todas',
   searchQuery: '',
   tempPhotoBase64: ''
@@ -42,6 +53,7 @@ const dom = {
   garmentIdInput: document.getElementById('garment-id'),
   garmentNameInput: document.getElementById('garment-name'),
   garmentCategorySelect: document.getElementById('garment-category'),
+  garmentOccasionChecks: document.querySelectorAll('input[name="garment-occasion"]'),
   garmentColorInput: document.getElementById('garment-color'),
   colorHexLabel: document.getElementById('color-hex-label'),
   quickSwatches: document.querySelectorAll('.swatch-btn'),
@@ -52,9 +64,11 @@ const dom = {
   btnCancelGarment: document.getElementById('btn-cancel-garment'),
 
   closetSearchInput: document.getElementById('closet-search'),
-  filterChips: document.querySelectorAll('.filter-chip'),
+  closetOccasionChips: document.querySelectorAll('#closet-occasion-filters .occasion-chip'),
+  filterChips: document.querySelectorAll('#closet-category-filters .filter-chip'),
   closetGrid: document.getElementById('closet-grid'),
 
+  builderOccasionChips: document.querySelectorAll('#builder-occasion-bar .occasion-chip'),
   builderSelects: {
     saco: document.getElementById('select-saco'),
     camisa: document.getElementById('select-camisa'),
@@ -67,6 +81,7 @@ const dom = {
   btnSuggestOutfit: document.getElementById('btn-suggest-outfit'),
   btnResetBuilder: document.getElementById('btn-reset-builder'),
   antiRepeatAlerts: document.getElementById('anti-repeat-alerts'),
+  lookbookOccasionTitle: document.getElementById('lookbook-occasion-title'),
   lookbookCount: document.getElementById('lookbook-count'),
   liveLookbookBoard: document.getElementById('live-lookbook-board'),
   btnSaveTomorrow: document.getElementById('btn-save-tomorrow'),
@@ -81,6 +96,7 @@ const dom = {
   },
 
   tomorrowSection: document.getElementById('tomorrow-look-section'),
+  tomorrowOccasionBadge: document.getElementById('tomorrow-occasion-badge'),
   tomorrowPreview: document.getElementById('tomorrow-outfit-preview'),
   btnClearTomorrow: document.getElementById('btn-clear-tomorrow'),
   meetingDateInput: document.getElementById('meeting-date'),
@@ -111,9 +127,26 @@ function showToast(message) {
   }, 2800);
 }
 
+function normalizeGarmentOccasions(garment) {
+  if (Array.isArray(garment.occasions) && garment.occasions.length > 0) {
+    return garment.occasions;
+  }
+  return [...ALL_OCCASIONS];
+}
+
+function garmentMatchesOccasion(garment, occasionKey) {
+  if (!occasionKey || occasionKey === 'todas') return true;
+  const occasions = normalizeGarmentOccasions(garment);
+  return occasions.includes(occasionKey);
+}
+
 function loadFromStorage() {
   try {
-    state.garments = JSON.parse(localStorage.getItem(STORAGE_KEYS.GARMENTS)) || [];
+    const rawGarments = JSON.parse(localStorage.getItem(STORAGE_KEYS.GARMENTS)) || [];
+    state.garments = rawGarments.map((g) => ({
+      ...g,
+      occasions: normalizeGarmentOccasions(g)
+    }));
     state.history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY)) || [];
     state.tomorrowLook = JSON.parse(localStorage.getItem(STORAGE_KEYS.TOMORROW)) || null;
   } catch (error) {
@@ -211,6 +244,20 @@ function setFormColor(hexColor) {
   dom.colorHexLabel.textContent = hexColor.toUpperCase();
 }
 
+function setFormOccasions(occasionsList) {
+  dom.garmentOccasionChecks.forEach((chk) => {
+    chk.checked = occasionsList.includes(chk.value);
+  });
+}
+
+function getSelectedFormOccasions() {
+  const selected = [];
+  dom.garmentOccasionChecks.forEach((chk) => {
+    if (chk.checked) selected.push(chk.value);
+  });
+  return selected;
+}
+
 function openGarmentForm(garmentToEdit = null) {
   dom.garmentForm.classList.remove('hidden');
   dom.garmentForm.reset();
@@ -220,11 +267,13 @@ function openGarmentForm(garmentToEdit = null) {
     dom.garmentIdInput.value = garmentToEdit.id;
     dom.garmentNameInput.value = garmentToEdit.name;
     dom.garmentCategorySelect.value = garmentToEdit.category;
+    setFormOccasions(normalizeGarmentOccasions(garmentToEdit));
     setFormColor(garmentToEdit.color);
     state.tempPhotoBase64 = garmentToEdit.photo || '';
   } else {
     dom.formTitle.textContent = 'Nueva Prenda';
     dom.garmentIdInput.value = '';
+    setFormOccasions([...ALL_OCCASIONS]);
     setFormColor('#0F172A');
     state.tempPhotoBase64 = '';
   }
@@ -271,13 +320,18 @@ function handleGarmentSubmit(event) {
   const category = dom.garmentCategorySelect.value;
   const color = dom.garmentColorInput.value;
   const editingId = dom.garmentIdInput.value;
+  const occasions = getSelectedFormOccasions();
 
   if (!name) return;
+  if (occasions.length === 0) {
+    showToast('⚠️ Marca al menos una ocasión (Reuniones, Servicio del campo o De vestir).');
+    return;
+  }
 
   if (editingId) {
     state.garments = state.garments.map((item) =>
       item.id === editingId
-        ? { ...item, name, category, color, photo: state.tempPhotoBase64 }
+        ? { ...item, name, category, occasions, color, photo: state.tempPhotoBase64 }
         : item
     );
     showToast(`✔ Prenda "${name}" actualizada`);
@@ -286,6 +340,7 @@ function handleGarmentSubmit(event) {
       id: `prenda_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       name,
       category,
+      occasions,
       color,
       photo: state.tempPhotoBase64,
       createdAt: new Date().toISOString()
@@ -296,6 +351,7 @@ function handleGarmentSubmit(event) {
   saveGarmentsToStorage();
   renderCloset();
   populateBuilderSelects();
+  handleBuilderChange();
   closeGarmentForm();
 }
 
@@ -313,7 +369,7 @@ function deleteGarment(garmentId) {
 }
 
 /* =========================================================
-   6. RENDERIZADO DEL CLÓSET (CON CONTEO DE USOS Y BÚSQUEDA)
+   6. RENDERIZADO DEL CLÓSET (CON OCASIÓN, CONTEO Y BÚSQUEDA)
    ========================================================= */
 function getGarmentUsageCount(garmentId) {
   return state.history.reduce((count, entry) => {
@@ -326,15 +382,16 @@ function renderCloset() {
 
   const filtered = state.garments.filter((g) => {
     const matchesCategory = state.activeFilter === 'todas' || g.category === state.activeFilter;
+    const matchesOccasion = garmentMatchesOccasion(g, state.closetOccasion);
     const matchesSearch =
       !state.searchQuery || g.name.toLowerCase().includes(state.searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    return matchesCategory && matchesOccasion && matchesSearch;
   });
 
   if (filtered.length === 0) {
     dom.closetGrid.innerHTML = `
       <div class="empty-state" style="grid-column: 1 / -1;">
-        No se encontraron prendas con ese filtro. Prueba otra búsqueda o haz clic en <strong>+ Agregar Prenda</strong>.
+        No hay prendas que coincidan con esa ocasión o filtro. Prueba otro filtro o pulsa <strong>+ Agregar Prenda</strong>.
       </div>
     `;
     return;
@@ -345,6 +402,14 @@ function renderCloset() {
       const meta = CATEGORY_META[garment.category] || { label: garment.category, icon: '👔' };
       const usageCount = getGarmentUsageCount(garment.id);
       const usageLabel = usageCount === 0 ? 'Sin estrenar' : `${usageCount} ${usageCount === 1 ? 'uso' : 'usos'}`;
+      const occasions = normalizeGarmentOccasions(garment);
+
+      const occasionBadgesHtml = occasions
+        .map((occKey) => {
+          const occ = OCCASION_META[occKey];
+          return occ ? `<span class="garment-occ-pill">${occ.icon} ${occ.label}</span>` : '';
+        })
+        .join('');
 
       const visualHtml = garment.photo
         ? `<img src="${garment.photo}" alt="${escapeHtml(garment.name)}">`
@@ -365,6 +430,7 @@ function renderCloset() {
               <span class="color-dot" style="background-color: ${garment.color};"></span>
               <span>${garment.color.toUpperCase()}</span>
             </div>
+            <div class="garment-occasions-tags">${occasionBadgesHtml}</div>
           </div>
           <div class="garment-actions">
             <button type="button" class="btn-card-action btn-edit" data-id="${garment.id}">Editar</button>
@@ -399,13 +465,18 @@ function populateBuilderSelects() {
         ? '-- Sin pañuelo de bolsillo --'
         : `-- Seleccionar ${CATEGORY_META[category].label.toLowerCase()} --`;
 
-    const items = state.garments.filter((g) => g.category === category);
+    const items = state.garments.filter(
+      (g) => g.category === category && garmentMatchesOccasion(g, state.builderOccasion)
+    );
+
     selectEl.innerHTML =
       `<option value="">${defaultOptionText}</option>` +
       items.map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join('');
 
     if (items.some((item) => item.id === previousValue)) {
       selectEl.value = previousValue;
+    } else {
+      selectEl.value = '';
     }
   });
 }
@@ -440,7 +511,7 @@ function daysBetweenDates(isoDateA, isoDateB) {
 }
 
 /* =========================================================
-   8. ARMADOR DE OUTFITS, LOOKBOOK EN VIVO Y SUGERENCIA INTELIGENTE
+   8. ARMADOR DE OUTFITS POR OCASIÓN + LOOKBOOK EN VIVO
    ========================================================= */
 function getSelectedOutfitIds() {
   const outfit = {};
@@ -484,14 +555,19 @@ function renderBuilderPreviews(outfitIds) {
 }
 
 function renderLiveLookbook(outfitIds) {
+  const occMeta = OCCASION_META[state.builderOccasion] || OCCASION_META.todas;
+  if (dom.lookbookOccasionTitle) {
+    dom.lookbookOccasionTitle.textContent = `VISTA PREVIA · ${occMeta.label}`;
+  }
+
   const selectedEntries = CATEGORY_ORDER.filter((cat) => Boolean(outfitIds[cat]));
   dom.lookbookCount.textContent = `${selectedEntries.length}/6 piezas`;
 
   if (selectedEntries.length === 0) {
     dom.liveLookbookBoard.innerHTML = `
       <div class="lookbook-empty">
-        <span style="font-size: 1.6rem;">👔</span>
-        <span>Elige prendas a la izquierda o pulsa <strong>🎲 Sugerir Look</strong> para visualizar tu conjunto aquí.</span>
+        <span style="font-size: 1.6rem;">${occMeta.icon}</span>
+        <span>Elige prendas para <strong>${escapeHtml(occMeta.label)}</strong> o pulsa <strong>🎲 Sugerir Look</strong>.</span>
       </div>
     `;
     return;
@@ -577,15 +653,18 @@ function suggestSmartOutfit() {
   }
 
   const todayIso = getIsoDateOffset(0);
+  let matchedAny = false;
 
   CATEGORY_ORDER.forEach((cat) => {
-    const items = state.garments.filter((g) => g.category === cat);
+    const items = state.garments.filter(
+      (g) => g.category === cat && garmentMatchesOccasion(g, state.builderOccasion)
+    );
     if (items.length === 0) {
       dom.builderSelects[cat].value = '';
       return;
     }
 
-    // Prioriza prendas no usadas en los últimos 21 días
+    matchedAny = true;
     const freshItems = items.filter((item) => {
       const recent = [...state.history]
         .sort((a, b) => b.date.localeCompare(a.date))
@@ -600,7 +679,14 @@ function suggestSmartOutfit() {
   });
 
   handleBuilderChange();
-  showToast('🎲 Propuesta inteligente generada');
+
+  if (!matchedAny) {
+    const occLabel = OCCASION_META[state.builderOccasion]?.label || 'esta ocasión';
+    showToast(`⚠️ No tienes prendas etiquetadas para "${occLabel}" todavía.`);
+  } else {
+    const occLabel = OCCASION_META[state.builderOccasion]?.label || 'Todas';
+    showToast(`🎲 Look sugerido para ${occLabel}`);
+  }
 }
 
 function handleBuilderChange() {
@@ -619,7 +705,7 @@ function resetBuilder() {
 }
 
 /* =========================================================
-   9. LOOK PARA MAÑANA E HISTORIAL
+   9. LOOK PARA MAÑANA E HISTORIAL (CON OCASIÓN)
    ========================================================= */
 function saveAsTomorrowLook() {
   const selectedIds = getSelectedOutfitIds();
@@ -628,11 +714,16 @@ function saveAsTomorrowLook() {
     return;
   }
 
-  state.tomorrowLook = { items: selectedIds, savedAt: new Date().toISOString() };
+  state.tomorrowLook = {
+    occasion: state.builderOccasion,
+    items: selectedIds,
+    savedAt: new Date().toISOString()
+  };
   saveTomorrowToStorage();
   renderTomorrowLook();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  showToast('🌙 Conjunto fijado para tu próxima reunión');
+  const occLabel = OCCASION_META[state.builderOccasion]?.label || 'Próxima ocasión';
+  showToast(`🌙 Look fijado (${occLabel})`);
 }
 
 function clearTomorrowLook() {
@@ -651,6 +742,13 @@ function renderTomorrowLook() {
   dom.tomorrowSection.classList.remove('hidden');
   if (!dom.meetingDateInput.value) {
     dom.meetingDateInput.value = getIsoDateOffset(1);
+  }
+
+  const occKey = state.tomorrowLook.occasion || 'todas';
+  const occMeta = OCCASION_META[occKey] || OCCASION_META.todas;
+  if (dom.tomorrowOccasionBadge) {
+    dom.tomorrowOccasionBadge.textContent =
+      occKey === 'todas' ? '✦ PRÓXIMA OCASIÓN' : `${occMeta.icon} ${occMeta.label}`;
   }
 
   const cardsHtml = CATEGORY_ORDER
@@ -686,8 +784,9 @@ function markTomorrowAsUsed() {
   const chosenDate = dom.meetingDateInput.value || getIsoDateOffset(0);
 
   state.history.push({
-    id: `reunion_${Date.now()}`,
+    id: `uso_${Date.now()}`,
     date: chosenDate,
+    occasion: state.tomorrowLook.occasion || 'todas',
     items: { ...state.tomorrowLook.items }
   });
   saveHistoryToStorage();
@@ -700,17 +799,17 @@ function markTomorrowAsUsed() {
   renderHistory();
   renderCloset();
   evaluateAntiRepeatAlerts(getSelectedOutfitIds());
-  showToast('✔ Reunión registrada en tu bitácora');
+  showToast('✔ Conjunto registrado en tu bitácora');
 }
 
 function renderHistory() {
   const total = state.history.length;
-  dom.historyStats.textContent = `${total} ${total === 1 ? 'reunión' : 'reuniones'}`;
+  dom.historyStats.textContent = `${total} ${total === 1 ? 'registro' : 'registros'}`;
 
   if (total === 0) {
     dom.historyList.innerHTML = `
       <div class="empty-state">
-        Aún no tienes reuniones registradas. Fija un conjunto para mañana y pulsa <strong>Confirmar "Ya usado hoy"</strong> para iniciar tu historial.
+        Aún no tienes usos registrados. Fija un conjunto para mañana y pulsa <strong>Confirmar "Ya usado hoy"</strong> para iniciar tu historial.
       </div>
     `;
     return;
@@ -719,6 +818,13 @@ function renderHistory() {
   const sortedHistory = [...state.history].sort((a, b) => b.date.localeCompare(a.date));
   dom.historyList.innerHTML = sortedHistory
     .map((entry) => {
+      const occKey = entry.occasion || 'todas';
+      const occMeta = OCCASION_META[occKey] || OCCASION_META.todas;
+      const occBadgeHtml =
+        occKey !== 'todas'
+          ? `<span class="history-occ-badge">${occMeta.icon} ${occMeta.label}</span>`
+          : '';
+
       const pills = CATEGORY_ORDER
         .map((cat) => {
           const garmentId = entry.items[cat];
@@ -738,7 +844,10 @@ function renderHistory() {
       return `
         <article class="history-card">
           <div class="history-card-top">
-            <span class="history-date">📅 ${escapeHtml(formatReadableDate(entry.date))}</span>
+            <div class="history-date-group">
+              <span class="history-date">📅 ${escapeHtml(formatReadableDate(entry.date))}</span>
+              ${occBadgeHtml}
+            </div>
             <button type="button" class="btn-text-danger btn-delete-history" data-id="${entry.id}">Borrar</button>
           </div>
           <div class="history-pills">${pills}</div>
@@ -766,7 +875,7 @@ function renderHistory() {
 function exportBackupJson() {
   const payload = {
     app: 'Atelier Formal - Mi Guardarropa',
-    version: 2,
+    version: 4,
     exportedAt: new Date().toISOString(),
     data: {
       garments: state.garments,
@@ -801,7 +910,10 @@ function importBackupJson(event) {
       }
       if (!confirm('¿Reemplazar tus datos actuales con este respaldo JSON?')) return;
 
-      state.garments = importedData.garments;
+      state.garments = importedData.garments.map((g) => ({
+        ...g,
+        occasions: normalizeGarmentOccasions(g)
+      }));
       state.history = importedData.history;
       state.tomorrowLook = importedData.tomorrowLook || null;
 
@@ -826,7 +938,7 @@ function importBackupJson(event) {
 }
 
 /* =========================================================
-   11. INICIALIZACIÓN DE LA APP
+   11. INICIALIZACIÓN DE LA APP Y SERVICE WORKER
    ========================================================= */
 function initApp() {
   loadFromStorage();
@@ -866,12 +978,31 @@ function initApp() {
     renderCloset();
   });
 
+  dom.closetOccasionChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      dom.closetOccasionChips.forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.closetOccasion = chip.dataset.closetOccasion;
+      renderCloset();
+    });
+  });
+
   dom.filterChips.forEach((chip) => {
     chip.addEventListener('click', () => {
       dom.filterChips.forEach((c) => c.classList.remove('active'));
       chip.classList.add('active');
       state.activeFilter = chip.dataset.filter;
       renderCloset();
+    });
+  });
+
+  dom.builderOccasionChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      dom.builderOccasionChips.forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.builderOccasion = chip.dataset.occasion;
+      populateBuilderSelects();
+      handleBuilderChange();
     });
   });
 

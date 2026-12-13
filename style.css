@@ -35,6 +35,7 @@
   --shadow-xs: 0 2px 4px rgba(11, 19, 43, 0.04);
   --shadow-sm: 0 6px 14px rgba(11, 19, 43, 0.06);
   --shadow-md: 0 12px 28px -6px rgba(11, 19, 43, 0.1);
+  --shadow-lg: 0 18px 34px -8px rgba(11, 19, 43, 0.24);
   --shadow-float: 0 22px 40px -10px rgba(11, 19, 43, 0.2), 0 0 0 1px rgba(197, 160, 89, 0.45);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -148,7 +149,7 @@ body {
 }
 
 /* =========================================================
-   3. TARJETA DESTACADA: PRÓXIMA REUNIÓN (FLOTACIÓN DINÁMICA)
+   3. TARJETA DESTACADA: PRÓXIMA OCASIÓN (FLOTACIÓN DINÁMICA)
    ========================================================= */
 .tomorrow-card {
   background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
@@ -196,6 +197,7 @@ body {
   padding: 0.22rem 0.65rem;
   border-radius: var(--radius-full);
   margin-bottom: 0.25rem;
+  text-transform: uppercase;
 }
 
 .tomorrow-title-group h3 {
@@ -373,7 +375,7 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 0.85rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.1rem;
 }
 
 .editorial-title {
@@ -395,7 +397,97 @@ body {
 }
 
 /* =========================================================
-   5. BOTONES PREMIUM CON EFECTO FLOTANTE
+   5. SELECTORES DE OCASIÓN (REUNIONES, CAMPO, DE VESTIR)
+   ========================================================= */
+.occasion-bar {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.15rem;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.occasion-bar-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--navy);
+}
+
+.occasion-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.occasion-chip {
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  padding: 0.45rem 0.95rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  min-height: 36px;
+  transition: transform 0.3s var(--ease-spring), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.occasion-chip:hover {
+  border-color: var(--champagne);
+  color: var(--navy);
+  transform: translateY(-2px);
+}
+
+.occasion-chip.active {
+  background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+  color: #FFFFFF;
+  border-color: var(--champagne);
+  box-shadow: var(--shadow-xs);
+}
+
+.occasion-checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.occasion-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  padding: 0.5rem 0.95rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.occasion-check-pill:hover {
+  border-color: var(--sky);
+  background-color: var(--sky-light);
+}
+
+.occasion-check-pill input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--navy);
+  cursor: pointer;
+}
+
+/* =========================================================
+   6. BOTONES PREMIUM CON EFECTO FLOTANTE
    ========================================================= */
 button {
   font-family: inherit;
@@ -525,7 +617,7 @@ button {
 }
 
 /* =========================================================
-   6. ARMADOR DE OUTFITS + TARJETAS FLOTANTES + LOOKBOOK
+   7. ARMADOR DE OUTFITS + TARJETAS FLOTANTES + LOOKBOOK
    ========================================================= */
 .alerts-container {
   display: flex;
@@ -568,7 +660,6 @@ button {
   gap: 0.95rem;
 }
 
-/* Tarjetas de selección con efecto flotante al pasar el mouse */
 .selector-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -596,7 +687,6 @@ button {
 .selector-card:nth-child(5) { animation-delay: 0.19s; }
 .selector-card:nth-child(6) { animation-delay: 0.23s; }
 
-/* Destello sutil al pasar el mouse */
 .selector-card::after {
   content: '';
   position: absolute;
@@ -713,7 +803,6 @@ button {
   color: var(--text-secondary);
 }
 
-/* Panel Lookbook en Vivo con flotación */
 .lookbook-panel {
   background: linear-gradient(160deg, #0B132B 0%, #1C2541 100%);
   color: #FFFFFF;
@@ -745,6 +834,7 @@ button {
   font-weight: 700;
   letter-spacing: 0.12em;
   color: var(--champagne);
+  text-transform: uppercase;
 }
 
 .lookbook-counter {
@@ -825,7 +915,7 @@ button {
 }
 
 /* =========================================================
-   7. FORMULARIO Y CLÓSET INTERACTIVO CON LEVITACIÓN
+   8. FORMULARIO Y CLÓSET INTERACTIVO CON LEVITACIÓN
    ========================================================= */
 .card-form {
   background-color: var(--bg-card);
@@ -966,11 +1056,10 @@ button {
   flex: 1;
 }
 
-/* Barra de Búsqueda + Filtros */
 .closet-toolbar {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.75rem;
   margin-bottom: 1.25rem;
 }
 
@@ -1009,7 +1098,7 @@ button {
   display: flex;
   gap: 0.45rem;
   overflow-x: auto;
-  padding: 0.25rem 0.1rem 0.45rem;
+  padding: 0.2rem 0.1rem 0.35rem;
   scrollbar-width: none;
 }
 
@@ -1050,7 +1139,6 @@ button {
   gap: 1rem;
 }
 
-/* Tarjetas de prendas en Mi Clóset con flotación pronunciada */
 .garment-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -1191,6 +1279,23 @@ button {
   color: var(--text-secondary);
 }
 
+.garment-occasions-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+}
+
+.garment-occ-pill {
+  font-size: 0.67rem;
+  font-weight: 600;
+  padding: 0.14rem 0.48rem;
+  border-radius: var(--radius-full);
+  background-color: var(--champagne-light);
+  color: #78350F;
+  border: 1px solid rgba(197, 160, 89, 0.35);
+}
+
 .garment-actions {
   display: flex;
   justify-content: space-between;
@@ -1231,7 +1336,7 @@ button {
 }
 
 /* =========================================================
-   8. HISTORIAL CON TARJETAS FLOTANTES Y TOASTS
+   9. HISTORIAL CON TARJETAS FLOTANTES Y TOASTS
    ========================================================= */
 .history-stats {
   font-size: 0.84rem;
@@ -1270,11 +1375,20 @@ button {
 
 .history-card-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   margin-bottom: 0.75rem;
   padding-bottom: 0.55rem;
   border-bottom: 1px solid var(--border-color);
+}
+
+.history-date-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .history-date {
@@ -1283,6 +1397,16 @@ button {
   font-weight: 700;
   color: var(--navy);
   text-transform: capitalize;
+}
+
+.history-occ-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.18rem 0.6rem;
+  border-radius: var(--radius-full);
+  background-color: var(--champagne-light);
+  color: #856404;
+  border: 1px solid rgba(197, 160, 89, 0.4);
 }
 
 .history-pills {
@@ -1318,7 +1442,6 @@ button {
   font-size: 0.92rem;
 }
 
-/* Toasts flotantes */
 .toast-container {
   position: fixed;
   bottom: 1.25rem;
@@ -1347,7 +1470,7 @@ button {
 }
 
 /* =========================================================
-   9. RESPONSIVE DESKTOP / TABLET
+   10. RESPONSIVE DESKTOP / TABLET
    ========================================================= */
 @media (min-width: 720px) {
   .container {
